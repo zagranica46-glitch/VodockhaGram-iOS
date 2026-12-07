@@ -5,12 +5,32 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          brew install xcodegen
-          printf "name: VodockhaGram\noptions:\n  bundleIdPrefix: com.vodockha\ntargets:\n  VodockhaGram:\n    type: application\n    platform: iOS\n    deploymentTarget: '15.0'\n    sources: [App.swift, ui.html]\n    settings:\n      PRODUCT_BUNDLE_IDENTIFIER: com.vodockha.gram\n      INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES\n      INFOPLIST_KEY_UILaunchScreen_Generation: YES\n" > project.yml
+      - name: Build IPA
+        run: |
+          which xcodegen || brew install xcodegen
+          cat << 'EOF' > project.yml
+          name: VodockhaGram
+          options:
+            bundleIdPrefix: com.vodockha
+          targets:
+            VodockhaGram:
+              type: application
+              platform: iOS
+              deploymentTarget: "15.0"
+              sources: [App.swift, ui.html]
+              settings:
+                PRODUCT_BUNDLE_IDENTIFIER: com.vodockha.gram
+                GENERATE_INFOPLIST_FILE: YES
+                INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+                INFOPLIST_KEY_UILaunchScreen_Generation: YES
+                INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait"
+                CODE_SIGNING_ALLOWED: NO
+          EOF
           xcodegen generate
-          xcodebuild -project VodockhaGram.xcodeproj -scheme VodockhaGram -sdk iphoneos -configuration Release archive -archivePath build/VG.xcarchive CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO
-          mkdir -p Payload && cp -r build/VG.xcarchive/Products/Applications/VodockhaGram.app Payload/ && zip -r VodockhaGram.ipa Payload
+          xcodebuild -project VodockhaGram.xcodeproj -scheme VodockhaGram -sdk iphoneos -configuration Release build CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR=build
+          mkdir -p Payload
+          cp -r build/VodockhaGram.app Payload/
+          zip -r VodockhaGram.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
           name: VodockhaGram-IPA
